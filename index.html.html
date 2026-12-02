@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movilidad NL | Tráfico y Transporte en Tiempo Real</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- QRCode.js CDN para generación nítida de códigos QR en Canvas/PNG -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        nlNavy: {
+                            800: '#0F294A',
+                            900: '#091B33',
+                            950: '#051020',
+                        },
+                        regioOrange: {
+                            500: '#F97316',
+                            600: '#EA580C',
+                            700: '#C2410C',
+                        },
+                        muevoGreen: {
+                            500: '#10B981',
+                            600: '#059669',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-regioOrange-500 selection:text-white">
+
+    <!-- Notificación Toast Flotante -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-nlNavy-900 text-white px-5 py-3.5 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <div>
+                <p id="toastTitle" class="text-sm font-semibold">Reporte publicado</p>
+                <p id="toastMessage" class="text-xs text-slate-300">Tu reporte vial ya es visible en el monitor en vivo.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. ENCABEZADO Y PANEL DE ESTADO RÁPIDO -->
+    <header class="bg-nlNavy-900 text-white sticky top-0 z-40 shadow-lg border-b border-nlNavy-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+                <!-- Logo y Título -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-regioOrange-500 to-regioOrange-700 flex items-center justify-center shadow-md shadow-regioOrange-600/30">
+                            <i class="fa-solid fa-route text-white text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Movilidad NL</h1>
+                                <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-regioOrange-500/20 text-regioOrange-500 border border-regioOrange-500/30 rounded-full flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-regioOrange-500 animate-ping"></span> En Vivo
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-300 hidden sm:block">Tráfico y Transporte Público • Área Metropolitana de Monterrey</p>
+                        </div>
+                    </div>
+                    <!-- Botones Móviles (QR + Reportar) -->
+                    <div class="flex md:hidden items-center gap-2">
+                        <button onclick="openQrModal('url')" class="bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs font-semibold px-3 py-2.5 rounded-xl border border-white/15 transition flex items-center gap-1.5" title="Compartir vía QR">
+                            <i class="fa-solid fa-qrcode text-regioOrange-400"></i> QR
+                        </button>
+                        <button onclick="openReportModal()" class="bg-regioOrange-600 hover:bg-regioOrange-500 active:scale-95 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Reportar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Navegación y Acción Principal -->
+                <div class="flex items-center justify-between md:justify-end gap-3 border-t md:border-t-0 border-nlNavy-800 pt-2.5 md:pt-0">
+                    <nav class="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-medium overflow-x-auto">
+                        <a href="#trafico" class="px-3 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-nlNavy-800 transition whitespace-nowrap">Tráfico Vial</a>
+                        <a href="#transporte" class="px-3 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-nlNavy-800 transition whitespace-nowrap">Rutas y Metro</a>
+                        <a href="#pagos" class="px-3 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-nlNavy-800 transition whitespace-nowrap">Tarjetas y Pago</a>
+                        <a href="#qr-acceso" class="px-3 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-nlNavy-800 transition whitespace-nowrap">Código QR</a>
+                    </nav>
+                    <button onclick="openQrModal('url')" class="hidden md:flex bg-white/10 hover:bg-white/15 active:scale-95 text-white text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-white/15 transition items-center gap-2 cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-qrcode text-regioOrange-400"></i>
+                        <span>Compartir vía QR</span>
+                    </button>
+                    <button onclick="openReportModal()" class="hidden md:flex bg-regioOrange-600 hover:bg-regioOrange-500 active:scale-95 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg shadow-regioOrange-600/20 transition items-center gap-2 cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <span>Reportar Incidente</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Panel Superior de Estado Rápido AMM -->
+    <section class="bg-gradient-to-b from-nlNavy-900 to-nlNavy-800 text-white pb-8 pt-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-white/10">
+                    <div class="flex items-start sm:items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0 mt-0.5 sm:mt-0">
+                            <i class="fa-solid fa-traffic-light text-xl"></i>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Estado General AMM:</span>
+                                <span id="globalTrafficBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                                    Carga Vehicular Moderada - Alta
+                                </span>
+                            </div>
+                            <p class="text-sm text-slate-200 mt-1">
+                                Monitoreo activo en <strong class="text-white">Monterrey, Guadalupe, San Nicolás, San Pedro, Apodaca, Escobedo y Santa Catarina</strong>.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 bg-nlNavy-950/60 px-4 py-2.5 rounded-xl border border-white/10 self-start lg:self-center">
+                        <i class="fa-regular fa-clock text-regioOrange-500 text-lg"></i>
+                        <div>
+                            <p id="liveClock" class="text-sm sm:text-base font-bold font-mono text-white tracking-tight">--:--:--</p>
+                            <p id="liveDate" class="text-[11px] text-slate-400 capitalize">Cargando fecha...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Indicadores Rápidos por Municipio -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 pt-4 text-xs">
+                    <div class="bg-nlNavy-950/40 rounded-xl p-2.5 border border-white/5 flex items-center justify-between">
+                        <span class="font-medium text-slate-200">Monterrey</span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500" title="Tráfico Pesado"></span>
+                    </div>
+                    <div class="bg-nlNavy-950/40 rounded-xl p-2.5 border border-white/5 flex items-center justify-between">
+                        <span class="font-medium text-slate-200">Guadalupe</span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400" title="Tráfico Moderado"></span>
+                    </div>
+                    <div class="bg-nlNavy-950/40 rounded-xl p-2.5 border border-white/5 flex items-center justify-between">
+                        <span class="font-medium text-slate-200">San Nicolás</span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400" title="Tráfico Moderado"></span>
+                    </div>
+                    <div class="bg-nlNavy-950/40 rounded-xl p-2.5 border border-white/5 flex items-center justify-between">
+                        <span class="font-medium text-slate-200">San Pedro</span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400" title="Tráfico Moderado"></span>
+                    </div>
+                    <div class="bg-nlNavy-950/40 rounded-xl p-2.5 border border-white/5 flex items-center justify-between">
+                        <span class="font-medium text-slate-200">Apodaca</span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500" title="Tráfico Pesado"></span>
+                    </div>
+                    <div class="bg-nlNavy-950/40 rounded-xl p-2.5 border border-white/5 flex items-center justify-between">
+                        <span class="font-medium text-slate-200">Escobedo</span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400" title="Fluido"></span>
+                    </div>
+                    <div class="bg-nlNavy-950/40 rounded-xl p-2.5 border border-white/5 flex items-center justify-between col-span-2 sm:col-span-1">
+                        <span class="font-medium text-slate-200">Sta. Catarina</span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400" title="Fluido"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+
+        <!-- 2. MONITOR DE TRÁFICO VIAL (VIALIDADES PRINCIPALES) -->
+        <section id="trafico" class="scroll-mt-24 space-y-6">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-nlNavy-900/5 text-nlNavy-900 text-xs font-bold uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-car-burst text-regioOrange-600"></i> Vialidades Principales
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-nlNavy-900 tracking-tight">Monitor de Tráfico Vial</h2>
+                    <p class="text-sm text-slate-600 mt-1">Consulta velocidades promedio, demoras estimadas e incidentes reportados en arterias clave de Nuevo León.</p>
+                </div>
+
+                <!-- Botón Simular Actualización -->
+                <button onclick="simulateTrafficUpdate()" class="self-start md:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-nlNavy-800 text-nlNavy-900 text-xs font-semibold shadow-sm transition cursor-pointer">
+                    <i id="refreshIcon" class="fa-solid fa-arrows-rotate text-regioOrange-600"></i>
+                    <span>Actualizar Lecturas</span>
+                </button>
+            </div>
+
+            <!-- Mapa Esquemático Interactivo de Corredores Viales -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-map-location-dot text-regioOrange-500"></i>
+                        <span class="text-sm font-bold">Esquema Interactivo de Corredores Viales (AMM)</span>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Fluido</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Moderado</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Pesado / Accidente</span>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12">
+                    <!-- SVG Mapa Esquemático -->
+                    <div class="lg:col-span-8 bg-slate-950 p-4 relative flex items-center justify-center min-h-[310px]">
+                        <svg viewBox="0 0 800 380" class="w-full h-auto max-h-[340px] select-none" aria-label="Mapa esquemático de vialidades de Monterrey">
+                            <!-- Cuadrícula de fondo -->
+                            <defs>
+                                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="1"/>
+                                </pattern>
+                            </defs>
+                            <rect width="800" height="380" fill="url(#grid)" />
+
+                            <!-- Etiquetas de Zonas / Municipios -->
+                            <text x="65" y="45" fill="#64748b" font-size="12" font-weight="700">PONIENTE / CUMBRES</text>
+                            <text x="330" y="35" fill="#64748b" font-size="12" font-weight="700">SAN NICOLÁS / ESCOBEDO</text>
+                            <text x="610" y="55" fill="#64748b" font-size="12" font-weight="700">APODACA / AEROPUERTO</text>
+                            <text x="580" y="210" fill="#64748b" font-size="12" font-weight="700">GUADALUPE</text>
+                            <text x="150" y="315" fill="#64748b" font-size="12" font-weight="700">SAN PEDRO GARZA GARCÍA</text>
+                            <text x="480" y="350" fill="#64748b" font-size="12" font-weight="700">SUR / CARRETERA NACIONAL</text>
+
+                            <!-- Río Santa Catarina (Referencia) -->
+                            <path d="M 40 215 Q 250 220 450 210 T 760 225" fill="none" stroke="#0284c7" stroke-width="3" stroke-dasharray="6,6" opacity="0.45"/>
+                            <text x="340" y="226" fill="#38bdf8" font-size="10" opacity="0.7">Río Santa Catarina</text>
+
+                            <!-- ARTERIA 2: Av. Paseo de los Leones (Poniente - Centro) -->
+                            <g class="cursor-pointer group" onclick="selectMapCorridor('leones')">
+                                <path id="svg-leones" d="M 55 85 L 265 155" stroke="#ef4444" stroke-width="9" stroke-linecap="round" class="transition-all duration-300 hover:opacity-80"/>
+                                <circle cx="155" cy="118" r="8" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
+                                <text x="155" y="122" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">!</text>
+                                <rect x="65" y="60" width="135" height="20" rx="5" fill="#0f172a" stroke="#334155"/>
+                                <text x="132" y="74" fill="#f8fafc" font-size="10" font-weight="600" text-anchor="middle">Paseo de los Leones</text>
+                            </g>
+
+                            <!-- ARTERIA 3: Gonzalitos y Fidel Velázquez -->
+                            <g class="cursor-pointer" onclick="selectMapCorridor('gonzalitos')">
+                                <path id="svg-gonzalitos" d="M 265 155 L 365 95 L 365 45" stroke="#f59e0b" stroke-width="8" stroke-linecap="round" fill="none" class="transition-all duration-300 hover:opacity-80"/>
+                                <path d="M 265 155 L 265 245" stroke="#f59e0b" stroke-width="8" stroke-linecap="round" class="transition-all duration-300 hover:opacity-80"/>
+                                <rect x="195" y="130" width="138" height="20" rx="5" fill="#0f172a" stroke="#334155"/>
+                                <text x="264" y="144" fill="#f8fafc" font-size="10" font-weight="600" text-anchor="middle">Gonzalitos / Fidel Vel.</text>
+                            </g>
+
+                            <!-- ARTERIA 6: Av. Universidad y Barragán -->
+                            <g class="cursor-pointer" onclick="selectMapCorridor('universidad')">
+                                <path id="svg-universidad" d="M 425 45 L 425 185" stroke="#f59e0b" stroke-width="8" stroke-linecap="round" class="transition-all duration-300 hover:opacity-80"/>
+                                <rect x="360" y="95" width="132" height="20" rx="5" fill="#0f172a" stroke="#334155"/>
+                                <text x="426" y="109" fill="#f8fafc" font-size="10" font-weight="600" text-anchor="middle">Universidad / Barragán</text>
+                            </g>
+
+                            <!-- ARTERIA 4: Av. Miguel Alemán (Guadalupe - Apodaca) -->
+                            <g class="cursor-pointer" onclick="selectMapCorridor('aleman')">
+                                <path id="svg-aleman" d="M 485 185 L 725 80" stroke="#ef4444" stroke-width="9" stroke-linecap="round" class="transition-all duration-300 hover:opacity-80"/>
+                                <rect x="555" y="105" width="125" height="20" rx="5" fill="#0f172a" stroke="#334155"/>
+                                <text x="617" y="119" fill="#f8fafc" font-size="10" font-weight="600" text-anchor="middle">Av. Miguel Alemán</text>
+                            </g>
+
+                            <!-- ARTERIA 1: Av. Constitución y Morones Prieto -->
+                            <g class="cursor-pointer" onclick="selectMapCorridor('constitucion')">
+                                <path id="svg-constitucion" d="M 90 202 L 660 202" stroke="#f59e0b" stroke-width="9" stroke-linecap="round" class="transition-all duration-300 hover:opacity-80"/>
+                                <rect x="295" y="182" width="175" height="20" rx="5" fill="#0f172a" stroke="#334155"/>
+                                <text x="382" y="196" fill="#f8fafc" font-size="10" font-weight="600" text-anchor="middle">Constitución / Morones Prieto</text>
+                            </g>
+
+                            <!-- ARTERIA 7: Lázaro Cárdenas y Túnel Loma Larga -->
+                            <g class="cursor-pointer" onclick="selectMapCorridor('lazarocardenas')">
+                                <path id="svg-lazarocardenas" d="M 225 275 L 350 245 L 435 275" stroke="#10b981" stroke-width="8" stroke-linecap="round" fill="none" class="transition-all duration-300 hover:opacity-80"/>
+                                <rect x="195" y="280" width="168" height="20" rx="5" fill="#0f172a" stroke="#334155"/>
+                                <text x="279" y="294" fill="#f8fafc" font-size="10" font-weight="600" text-anchor="middle">Lázaro Cárdenas / Loma Larga</text>
+                            </g>
+
+                            <!-- ARTERIA 5: Eugenio Garza Sada y Carretera Nacional -->
+                            <g class="cursor-pointer" onclick="selectMapCorridor('garzasada')">
+                                <path id="svg-garzasada" d="M 435 215 L 445 355" stroke="#10b981" stroke-width="8" stroke-linecap="round" class="transition-all duration-300 hover:opacity-80"/>
+                                <rect x="455" y="275" width="155" height="20" rx="5" fill="#0f172a" stroke="#334155"/>
+                                <text x="532" y="289" fill="#f8fafc" font-size="10" font-weight="600" text-anchor="middle">Garza Sada / Carr. Nacional</text>
+                            </g>
+                        </svg>
+                        <span class="absolute bottom-2.5 left-4 text-[11px] text-slate-400">
+                            <i class="fa-solid fa-hand-pointer mr-1 text-regioOrange-500"></i> Haz clic en cualquier corredor vial para inspeccionar su detalle
+                        </span>
+                    </div>
+
+                    <!-- Panel de Detalle del Corredor Seleccionado -->
+                    <div id="mapDetailPanel" class="lg:col-span-4 p-5 bg-white flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-slate-200">
+                        <!-- Contenido inyectado por JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra de Filtros de Tráfico -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <!-- Filtro Municipio -->
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Filtrar por Municipio</label>
+                    <div id="municipalityFilters" class="flex flex-wrap gap-1.5">
+                        <button data-muni="Todos" class="muni-btn active px-3 py-1.5 rounded-xl text-xs font-semibold bg-nlNavy-900 text-white transition cursor-pointer">Todos</button>
+                        <button data-muni="Monterrey" class="muni-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Monterrey</button>
+                        <button data-muni="Guadalupe" class="muni-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Guadalupe</button>
+                        <button data-muni="San Nicolás" class="muni-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">San Nicolás</button>
+                        <button data-muni="San Pedro" class="muni-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">San Pedro</button>
+                        <button data-muni="Apodaca" class="muni-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Apodaca</button>
+                    </div>
+                </div>
+
+                <!-- Filtro Nivel de Congestión -->
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Nivel de Congestión</label>
+                    <div id="congestionFilters" class="flex flex-wrap gap-1.5">
+                        <button data-level="Todos" class="level-btn active px-3 py-1.5 rounded-xl text-xs font-semibold bg-regioOrange-600 text-white transition cursor-pointer">Todos</button>
+                        <button data-level="Fluido" class="level-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer">Fluido</button>
+                        <button data-level="Moderado" class="level-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">Moderado</button>
+                        <button data-level="Pesado/Accidente" class="level-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition cursor-pointer">Pesado / Accidente</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid de Tarjetas de Vialidades + Feed en Vivo -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Tarjetas de Vialidades Principales -->
+                <div id="arteriesGrid" class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Renderizado dinámico JS -->
+                </div>
+
+                <!-- Feed de Reportes Ciudadanos en Vivo -->
+                <div class="lg:col-span-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sticky top-24">
+                        <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-regioOrange-500 animate-pulse"></span>
+                                <h3 class="font-bold text-nlNavy-900 text-base">Reportes Viales en Vivo</h3>
+                            </div>
+                            <button onclick="openReportModal()" class="text-xs font-bold text-regioOrange-600 hover:text-regioOrange-700 cursor-pointer">+ Nuevo</button>
+                        </div>
+
+                        <div id="liveReportsFeed" class="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+                            <!-- Reportes ciudadanos inyectados por JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. BUSCADOR Y DIRECTORIO DE TRANSPORTE PÚBLICO DE NUEVO LEÓN -->
+        <section id="transporte" class="scroll-mt-24 space-y-6 pt-4 border-t border-slate-200">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-muevoGreen-500/10 text-muevoGreen-600 text-xs font-bold uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-train-subway"></i> Sistema Integrado de Transporte
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-nlNavy-900 tracking-tight">Directorio de Transporte Público NL</h2>
+                    <p class="text-sm text-slate-600 mt-1">Consulta estaciones de Metrorrey, Rutas Express Muevo León, Transmetro y Regio Ruta gratuito.</p>
+                </div>
+            </div>
+
+            <!-- Barra de Búsqueda y Pestañas por Sistema -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input 
+                        type="text" 
+                        id="routeSearchInput" 
+                        placeholder="Buscar por número de ruta, estación, colonia o destino (ej. Talleres, Apodaca, Macroplaza, Ruta A, Juárez)..." 
+                        class="w-full pl-11 pr-10 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-nlNavy-800 focus:bg-white transition"
+                    >
+                    <button id="clearSearchBtn" onclick="clearRouteSearch()" class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Pestañas de Sistemas -->
+                <div id="transportTabs" class="flex flex-wrap gap-2">
+                    <button data-system="Todos" class="tab-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-nlNavy-900 text-white shadow-sm transition cursor-pointer">
+                        Todos los Sistemas
+                    </button>
+                    <button data-system="Metrorrey" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-train text-amber-500"></i> Metrorrey
+                    </button>
+                    <button data-system="Muevo León" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-bus text-emerald-600"></i> Rutas Express / Muevo León
+                    </button>
+                    <button data-system="Transmetro" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-bus-simple text-sky-600"></i> Transmetro
+                    </button>
+                    <button data-system="Regio Ruta" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-shuttle-van text-regioOrange-600"></i> Regio Ruta (Gratis)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid de Rutas de Transporte -->
+            <div id="routesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Tarjetas de rutas inyectadas por JS -->
+            </div>
+
+            <!-- Estado Vacío Búsqueda -->
+            <div id="emptyRoutesState" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <i class="fa-solid fa-route text-xl"></i>
+                </div>
+                <h3 class="text-base font-bold text-nlNavy-900">No se encontraron rutas con esa búsqueda</h3>
+                <p class="text-xs text-slate-500 mt-1">Intenta buscar con otro nombre de colonia, estación o selecciona "Todos los Sistemas".</p>
+                <button onclick="clearRouteSearch()" class="mt-4 px-4 py-2 rounded-xl bg-nlNavy-900 text-white text-xs font-semibold cursor-pointer">Restablecer búsqueda</button>
+            </div>
+        </section>
+
+        <!-- 4. SECCIÓN DE MEDIOS DE PAGO Y ENLACES OFICIALES -->
+        <section id="pagos" class="scroll-mt-24 space-y-6 pt-4 border-t border-slate-200">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-regioOrange-500/10 text-regioOrange-600 text-xs font-bold uppercase tracking-wider mb-2">
+                    <i class="fa-solid fa-wallet"></i> Guía del Usuario
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-nlNavy-900 tracking-tight">Medios de Pago y Portales Oficiales</h2>
+                <p class="text-sm text-slate-600 mt-1">Conoce las formas de pago digital sin efectivo en Nuevo León y accede directamente a los sitios institucionales.</p>
+            </div>
+
+            <!-- Tarjetas de Medios de Pago -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <!-- App Urbani -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-qrcode"></i>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Pago Digital Móvil</span>
+                        <h3 class="text-lg font-extrabold text-nlNavy-900 mt-2">App Urbani (QR y NFC)</h3>
+                        <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                            Genera códigos QR dinámicos o paga sin contacto (NFC) desde tu smartphone para abordar <strong>Metrorrey, Transmetro y camiones Muevo León</strong>.
+                        </p>
+                        <ul class="mt-4 space-y-2 text-xs text-slate-700">
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-500 mt-0.5"></i> Recarga con tarjeta de débito/crédito, SPEI o en tiendas OXXO.</li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-500 mt-0.5"></i> Incluye tarifa preferencial verificando perfil estudiante/adulto mayor.</li>
+                        </ul>
+                    </div>
+                    <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] font-semibold text-slate-500">
+                        Disponible en iOS y Android
+                    </div>
+                </div>
+
+                <!-- Tarjeta Me Muevo / Spin / MIA -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-credit-card"></i>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Tarjeta Física</span>
+                        <h3 class="text-lg font-extrabold text-nlNavy-900 mt-2">Tarjeta Me Muevo / MIA / Spin</h3>
+                        <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                            Plástico inteligente de prepago para validadores electrónicos en todas las estaciones del Metro, Transmetro y rutas integradas Muevo León.
+                        </p>
+                        <ul class="mt-4 space-y-2 text-xs text-slate-700">
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-500 mt-0.5"></i> Adquiérela y recárgala en máquinas expendedoras de estaciones Metro y OXXO.</li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-500 mt-0.5"></i> Transbordo integrado entre Líneas 1, 2, 3 y Transmetro.</li>
+                        </ul>
+                    </div>
+                    <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] font-semibold text-slate-500">
+                        Costo plástico: $20.00 MXN aprox.
+                    </div>
+                </div>
+
+                <!-- Regio Ruta -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-2xl bg-regioOrange-500/10 text-regioOrange-600 flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-id-card"></i>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-regioOrange-50 text-regioOrange-700 border border-regioOrange-200">Servicio Gratuito MTY</span>
+                        <h3 class="text-lg font-extrabold text-nlNavy-900 mt-2">Credencial Regio Ruta</h3>
+                        <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                            Sistema municipal gratuito de Monterrey con unidades climatizadas y Wi-Fi en 7 circuitos estratégicos de la ciudad.
+                        </p>
+                        <ul class="mt-4 space-y-2 text-xs text-slate-700">
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-500 mt-0.5"></i> Regístrate en línea o en Centros de Atención Municipal (CAM).</li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-500 mt-0.5"></i> Requisitos: INE vigente, CURP y comprobante de domicilio.</li>
+                        </ul>
+                    </div>
+                    <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] font-semibold text-regioOrange-600">
+                        Tarifa: $0.00 MXN (100% Gratuito)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enlaces Directos a Portales Oficiales -->
+            <div class="bg-nlNavy-900 rounded-2xl p-6 text-white shadow-lg">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                    <div>
+                        <h3 class="text-lg font-bold">Enlaces Oficiales de Movilidad en Nuevo León</h3>
+                        <p class="text-xs text-slate-300">Consulta avisos oficiales, tarifas vigentes, trámites y mapas institucionales.</p>
+                    </div>
+                    <span class="text-[11px] text-slate-400 bg-white/5 px-3 py-1 rounded-lg self-start sm:self-center">Portales Verificados</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <a href="https://www.nl.gob.mx/es/movilidadyaccesibilidad" target="_blank" rel="noopener noreferrer" class="group bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 transition flex items-start justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-bold text-regioOrange-400 uppercase tracking-wider">Gobierno de NL</p>
+                            <h4 class="text-sm font-bold text-white mt-0.5 group-hover:underline">Instituto de Movilidad y Accesibilidad</h4>
+                            <p class="text-[11px] text-slate-300 mt-1">nl.gob.mx/es/movilidadyaccesibilidad</p>
+                        </div>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-slate-400 group-hover:text-white text-xs mt-1"></i>
+                    </a>
+
+                    <a href="https://www.metrorrey.mx" target="_blank" rel="noopener noreferrer" class="group bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 transition flex items-start justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-bold text-amber-400 uppercase tracking-wider">STC Metrorrey</p>
+                            <h4 class="text-sm font-bold text-white mt-0.5 group-hover:underline">Sistema de Transporte Colectivo</h4>
+                            <p class="text-[11px] text-slate-300 mt-1">metrorrey.mx</p>
+                        </div>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-slate-400 group-hover:text-white text-xs mt-1"></i>
+                    </a>
+
+                    <a href="https://www.urbani.com.mx" target="_blank" rel="noopener noreferrer" class="group bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 transition flex items-start justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-bold text-sky-400 uppercase tracking-wider">Pago Digital</p>
+                            <h4 class="text-sm font-bold text-white mt-0.5 group-hover:underline">Portal Oficial Urbani</h4>
+                            <p class="text-[11px] text-slate-300 mt-1">urbani.com.mx</p>
+                        </div>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-slate-400 group-hover:text-white text-xs mt-1"></i>
+                    </a>
+
+                    <a href="https://www.monterrey.gob.mx/regio-ruta" target="_blank" rel="noopener noreferrer" class="group bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 transition flex items-start justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Municipio de Monterrey</p>
+                            <h4 class="text-sm font-bold text-white mt-0.5 group-hover:underline">Registro Regio Ruta</h4>
+                            <p class="text-[11px] text-slate-300 mt-1">monterrey.gob.mx/regio-ruta</p>
+                        </div>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-slate-400 group-hover:text-white text-xs mt-1"></i>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. GENERADOR Y VISOR DE CÓDIGO QR DE ACCESO RÁPIDO -->
+        <section id="qr-acceso" class="scroll-mt-24 space-y-6 pt-4 border-t border-slate-200">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-nlNavy-900/10 text-nlNavy-900 text-xs font-bold uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-qrcode text-regioOrange-600"></i> Acceso Móvil Instantáneo
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-nlNavy-900 tracking-tight">Código QR para Paradas y Estaciones</h2>
+                    <p class="text-sm text-slate-600 mt-1">Escanea con la cámara de tu celular o descarga el código QR en PNG para compartir la guía vial y de rutas en Nuevo León.</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12">
+                    <!-- Panel de Configuración del QR -->
+                    <div class="lg:col-span-7 p-6 sm:p-7 space-y-5">
+                        <div>
+                            <label class="text-xs font-extrabold uppercase tracking-wider text-slate-500 block mb-2.5">1. Selecciona el tipo de Código QR a generar</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="sectionQrModeButtons">
+                                <button type="button" data-qrmode="url" onclick="setSectionQrMode('url')" class="sec-qr-mode-btn active p-3 rounded-xl border-2 border-nlNavy-900 bg-nlNavy-900 text-white text-left transition cursor-pointer">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <i class="fa-solid fa-link text-regioOrange-400"></i>
+                                        <span class="text-[10px] font-bold uppercase opacity-80">Web</span>
+                                    </div>
+                                    <p class="text-xs font-bold">Enlace de la Guía</p>
+                                    <p class="text-[11px] text-slate-300 mt-0.5">Abre esta app móvil</p>
+                                </button>
+
+                                <button type="button" data-qrmode="offline" onclick="setSectionQrMode('offline')" class="sec-qr-mode-btn p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-slate-300 text-slate-800 text-left transition cursor-pointer">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <i class="fa-solid fa-wifi text-emerald-600"></i>
+                                        <span class="text-[10px] font-bold uppercase text-emerald-700">Sin Internet</span>
+                                    </div>
+                                    <p class="text-xs font-bold">Ficha Offline NL</p>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">Horarios y líneas Metro</p>
+                                </button>
+
+                                <button type="button" data-qrmode="route" onclick="setSectionQrMode('route')" class="sec-qr-mode-btn p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-slate-300 text-slate-800 text-left transition cursor-pointer">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <i class="fa-solid fa-bus text-sky-600"></i>
+                                        <span class="text-[10px] font-bold uppercase text-sky-700">Por Ruta</span>
+                                    </div>
+                                    <p class="text-xs font-bold">Tarjeta de Ruta</p>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">Metro, Express o Regio</p>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Control dinámico según modo -->
+                        <div id="sectionQrUrlControl" class="space-y-2">
+                            <label for="sectionQrCustomUrl" class="block text-xs font-bold text-slate-700">URL personalizada para compartir:</label>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="url" id="sectionQrCustomUrl" oninput="updateSectionQr()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-nlNavy-800" placeholder="https://movilidadnl.gob.mx/guia">
+                                <button type="button" onclick="resetSectionUrl()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 shrink-0 cursor-pointer">
+                                    URL Actual
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="sectionQrRouteControl" class="hidden space-y-2">
+                            <label for="sectionQrRouteSelect" class="block text-xs font-bold text-slate-700">Elige una ruta de transporte público de Nuevo León:</label>
+                            <select id="sectionQrRouteSelect" onchange="updateSectionQr()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-nlNavy-800">
+                                <!-- Opciones pobladas dinámicamente desde transportRoutes -->
+                            </select>
+                        </div>
+
+                        <!-- Vista previa del contenido codificado -->
+                        <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <i class="fa-solid fa-eye text-regioOrange-600 mr-1"></i> Contenido codificado en el QR
+                                </span>
+                                <button type="button" onclick="copyQrPayload('section')" class="text-xs font-bold text-nlNavy-800 hover:text-regioOrange-600 cursor-pointer">
+                                    <i class="fa-regular fa-copy mr-1"></i> Copiar texto
+                                </button>
+                            </div>
+                            <pre id="sectionQrPreviewText" class="text-xs text-slate-700 whitespace-pre-wrap font-mono bg-white p-3 rounded-lg border border-slate-200/80 max-h-32 overflow-y-auto"></pre>
+                        </div>
+                    </div>
+
+                    <!-- Visor Nítido del Código QR + Descarga PNG -->
+                    <div class="lg:col-span-5 bg-gradient-to-br from-nlNavy-900 to-nlNavy-950 text-white p-6 sm:p-7 flex flex-col items-center justify-center text-center border-t lg:border-t-0 lg:border-l border-slate-200">
+                        <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-regioOrange-500/20 text-regioOrange-400 border border-regioOrange-500/30 mb-4">
+                            Escaneo Instantáneo
+                        </span>
+
+                        <!-- Marco blanco de alto contraste para escaneo confiable -->
+                        <div class="bg-white p-4 rounded-2xl shadow-2xl border-4 border-white/90">
+                            <div id="sectionQrCanvasContainer" class="flex items-center justify-center w-[210px] h-[210px]"></div>
+                            <div class="mt-2.5 pt-2 border-t border-slate-200 text-nlNavy-900">
+                                <p class="text-[11px] font-extrabold tracking-tight uppercase">Movilidad NL • AMM</p>
+                                <p id="sectionQrBadgeSubtitle" class="text-[10px] text-slate-500 font-semibold">Tráfico y Transporte Público</p>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-slate-300 mt-4 max-w-xs">
+                            Apunta la cámara de tu teléfono al código para abrir la guía o guardar los datos de ruta sin conexión.
+                        </p>
+
+                        <div class="flex flex-wrap items-center justify-center gap-2.5 mt-5 w-full">
+                            <button type="button" onclick="downloadQrPng('section')" class="px-5 py-2.5 rounded-xl bg-regioOrange-600 hover:bg-regioOrange-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-regioOrange-600/30 transition flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-download"></i> Descargar QR (PNG)
+                            </button>
+                            <button type="button" onclick="openQrModal(currentSectionQrMode)" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 transition flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-expand"></i> Ampliar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-nlNavy-950 text-slate-400 py-8 border-t border-nlNavy-800 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <div class="flex items-center gap-2.5">
+                <div class="w-7 h-7 rounded-lg bg-regioOrange-600 text-white flex items-center justify-center font-bold">
+                    <i class="fa-solid fa-route text-xs"></i>
+                </div>
+                <span class="font-bold text-white">Movilidad NL</span>
+                <span>• Plataforma Informativa Ciudadana del Área Metropolitana de Monterrey</span>
+            </div>
+            <p class="text-slate-500 text-center sm:text-right">
+                Los tiempos de traslado y velocidades son estimaciones referenciales en tiempo real.
+            </p>
+        </div>
+    </footer>
+
+    <!-- MODAL 1: REPORTAR INCIDENTE VIAL -->
+    <div id="reportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+            <div class="bg-nlNavy-900 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-regioOrange-600 flex items-center justify-center">
+                        <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base">Reportar Incidente Vial</h3>
+                        <p class="text-[11px] text-slate-300">Comparte alertas con conductores en Nuevo León</p>
+                    </div>
+                </div>
+                <button onclick="closeReportModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="reportForm" onsubmit="submitIncidentReport(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Municipio *</label>
+                        <select id="repMuni" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-regioOrange-500">
+                            <option value="Monterrey">Monterrey</option>
+                            <option value="Guadalupe">Guadalupe</option>
+                            <option value="San Nicolás">San Nicolás</option>
+                            <option value="San Pedro">San Pedro</option>
+                            <option value="Apodaca">Apodaca</option>
+                            <option value="Escobedo">Escobedo</option>
+                            <option value="Santa Catarina">Santa Catarina</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Incidente *</label>
+                        <select id="repType" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-regioOrange-500">
+                            <option value="Accidente / Choque">Accidente / Choque</option>
+                            <option value="Tráfico Pesado">Tráfico Pesado</option>
+                            <option value="Obras / Cierre Vial">Obras / Cierre Vial</option>
+                            <option value="Vehículo Varado">Vehículo Varado</option>
+                            <option value="Encharcamiento / Riesgo">Encharcamiento / Riesgo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Avenida y Cruce / Referencia *</label>
+                    <input type="text" id="repLocation" required placeholder="Ej. Av. Constitución a la altura de Félix U. Gómez" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-regioOrange-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Descripción breve *</label>
+                    <textarea id="repDesc" rows="3" required placeholder="Ej. Carril izquierdo obstruido, circulación lenta hacia el oriente..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-regioOrange-500"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeReportModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-regioOrange-600 hover:bg-regioOrange-500 text-white shadow-md transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-paper-plane"></i> Publicar Reporte
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: DETALLE DE RUTA DE TRANSPORTE PÚBLICO -->
+    <div id="routeDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+            <div id="routeModalHeader" class="bg-nlNavy-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
+                <!-- Inyectado dinámicamente -->
+            </div>
+            <div id="routeModalBody" class="p-6 overflow-y-auto space-y-5">
+                <!-- Inyectado dinámicamente -->
+            </div>
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+                <button onclick="closeRouteModal()" class="px-5 py-2 rounded-xl bg-nlNavy-900 hover:bg-nlNavy-800 text-white text-xs font-bold transition cursor-pointer">
+                    Cerrar Detalle
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: COMPARTIR VÍA CÓDIGO QR -->
+    <div id="qrShareModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-nlNavy-900 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-regioOrange-600 flex items-center justify-center">
+                        <i class="fa-solid fa-qrcode text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base">Compartir Movilidad NL vía QR</h3>
+                        <p class="text-[11px] text-slate-300">Escanea con tu celular o descarga la imagen</p>
+                    </div>
+                </div>
+                <button onclick="closeQrModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <!-- Selector de modo rápido en el Modal -->
+                <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+                    <button type="button" id="modalQrTabUrl" onclick="setModalQrMode('url')" class="py-2 px-3 rounded-lg text-xs font-bold bg-white text-nlNavy-900 shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-link mr-1 text-regioOrange-600"></i> Enlace Directo
+                    </button>
+                    <button type="button" id="modalQrTabOffline" onclick="setModalQrMode('offline')" class="py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-nlNavy-900 transition cursor-pointer">
+                        <i class="fa-solid fa-file-lines mr-1 text-emerald-600"></i> Resumen Offline
+                    </button>
+                </div>
+
+                <!-- Input URL editable cuando está en modo URL -->
+                <div id="modalQrUrlInputWrap" class="space-y-1">
+                    <label for="modalQrUrlInput" class="text-[11px] font-bold text-slate-600">URL de destino:</label>
+                    <input type="url" id="modalQrUrlInput" oninput="renderModalQr()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-nlNavy-800">
+                </div>
+
+                <!-- Contenedor QR de alto contraste -->
+                <div class="flex flex-col items-center justify-center bg-slate-50 border border-slate-200 rounded-2xl p-5">
+                    <div class="bg-white p-3.5 rounded-2xl shadow-md border border-slate-200">
+                        <div id="modalQrCanvasContainer" class="flex items-center justify-center w-[210px] h-[210px]"></div>
+                    </div>
+                    <p id="modalQrCaption" class="text-xs font-bold text-nlNavy-900 mt-3 text-center">Escanea para abrir Movilidad NL</p>
+                    <p id="modalQrSubcaption" class="text-[11px] text-slate-500 text-center mt-0.5 max-w-xs">Acceso inmediato al monitor de tráfico y rutas de Monterrey</p>
+                </div>
+
+                <!-- Botones de Acción -->
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" onclick="copyQrPayload('modal')" class="py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-nlNavy-900 text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-regular fa-copy"></i> Copiar Datos
+                    </button>
+                    <button type="button" onclick="downloadQrPng('modal')" class="py-2.5 px-4 rounded-xl bg-regioOrange-600 hover:bg-regioOrange-500 text-white text-xs font-bold shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-download"></i> Descargar PNG
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. DATOS DE VIALIDADES PRINCIPALES (NL)
+        // ==========================================
+        const arteriesData = [
+            {
+                id: 'constitucion',
+                name: 'Av. Constitución y Av. Morones Prieto',
+                municipality: 'Monterrey',
+                secondaryMuni: 'Guadalupe',
+                status: 'Moderado',
+                speed: 38,
+                extraTime: '+14 min',
+                direction: 'Oriente ↔ Poniente (Express y Ordinario)',
+                recentReport: 'Carga vehicular constante desde Av. Revolución hasta Venustiano Carranza; carriles exprés con avance fluido.',
+                updatedAt: 'Hace 2 min'
+            },
+            {
+                id: 'leones',
+                name: 'Av. Paseo de los Leones',
+                municipality: 'Monterrey',
+                secondaryMuni: 'Monterrey',
+                status: 'Pesado/Accidente',
+                speed: 19,
+                extraTime: '+26 min',
+                direction: 'Poniente → Oriente (Cumbres - Gonzalitos)',
+                recentReport: 'Percance vial reportado a la altura de Paseo de los Conquistadores (alcance entre 2 vehículos obstruye carril central).',
+                updatedAt: 'Hace 1 min'
+            },
+            {
+                id: 'gonzalitos',
+                name: 'Av. Gonzalitos y Av. Fidel Velázquez',
+                municipality: 'Monterrey',
+                secondaryMuni: 'San Nicolás',
+                status: 'Moderado',
+                speed: 34,
+                extraTime: '+16 min',
+                direction: 'Norte ↔ Sur (Incorporación Ruiz Cortines)',
+                recentReport: 'Tráfico denso en paso a desnivel de Ruiz Cortines y incorporación hacia Av. Bernardo Reyes.',
+                updatedAt: 'Hace 4 min'
+            },
+            {
+                id: 'aleman',
+                name: 'Av. Miguel Alemán',
+                municipality: 'Apodaca',
+                secondaryMuni: 'Guadalupe',
+                status: 'Pesado/Accidente',
+                speed: 22,
+                extraTime: '+23 min',
+                direction: 'Guadalupe ↔ Apodaca / Aeropuerto',
+                recentReport: 'Reducción de carriles por obras de Línea 6 del Metro en tramo Linda Vista - Isidoro Sepúlveda.',
+                updatedAt: 'Hace 3 min'
+            },
+            {
+                id: 'garzasada',
+                name: 'Av. Eugenio Garza Sada y Carretera Nacional',
+                municipality: 'Monterrey',
+                secondaryMuni: 'Monterrey',
+                status: 'Fluido',
+                speed: 62,
+                extraTime: '+3 min',
+                direction: 'Centro MTY ↔ La Rioja / El Uro',
+                recentReport: 'Circulación ágil en ambos sentidos a la altura de Tecnológico, Mederos y La Estanzuela.',
+                updatedAt: 'Hace 2 min'
+            },
+            {
+                id: 'universidad',
+                name: 'Av. Universidad y Av. Manuel L. Barragán',
+                municipality: 'San Nicolás',
+                secondaryMuni: 'Monterrey',
+                status: 'Moderado',
+                speed: 36,
+                extraTime: '+12 min',
+                direction: 'Norte ↔ Sur (Ciudad Universitaria - Sendero)',
+                recentReport: 'Afluencia moderada frente a Ciudad Universitaria UANL y cruce con Av. Sendero Divisorio.',
+                updatedAt: 'Hace 5 min'
+            },
+            {
+                id: 'lazarocardenas',
+                name: 'Av. Lázaro Cárdenas y Túnel de la Loma Larga',
+                municipality: 'San Pedro',
+                secondaryMuni: 'Monterrey',
+                status: 'Fluido',
+                speed: 56,
+                extraTime: '+4 min',
+                direction: 'Valle Oriente ↔ Centro Monterrey',
+                recentReport: 'Paso libre al interior del Túnel de la Loma Larga y flujo estable en incorporación hacia Gómez Morín.',
+                updatedAt: 'Hace 1 min'
+            }
+        ];
+
+        // ==========================================
+        // 2. FEED INICIAL DE REPORTES EN VIVO
+        // ==========================================
+        let liveReports = [
+            {
+                id: 101,
+                municipality: 'Monterrey',
+                type: 'Accidente / Choque',
+                location: 'Av. Paseo de los Leones y Paseo de los Conquistadores',
+                description: 'Percance vial en sentido hacia el oriente. Unidades de Tránsito de Monterrey abanderando el carril central.',
+                time: 'Hace 4 min',
+                severity: 'high'
+            },
+            {
+                id: 102,
+                municipality: 'Apodaca',
+                type: 'Obras / Cierre Vial',
+                location: 'Av. Miguel Alemán y Av. Las Américas',
+                description: 'Desviación vial por trabajos de construcción de Línea 6 del Metro. Se recomienda tomar Av. Ruiz Cortines.',
+                time: 'Hace 12 min',
+                severity: 'medium'
+            },
+            {
+                id: 103,
+                municipality: 'San Nicolás',
+                type: 'Tráfico Pesado',
+                location: 'Av. Fidel Velázquez y Av. Universidad',
+                description: 'Carga vehicular pesada en incorporación hacia Barragán norte.',
+                time: 'Hace 19 min',
+                severity: 'medium'
+            },
+            {
+                id: 104,
+                municipality: 'Guadalupe',
+                type: 'Vehículo Varado',
+                location: 'Av. Morones Prieto a la altura de Puente Guadalupe',
+                description: 'Automóvil con falla mecánica en carril derecho de vía ordinaria.',
+                time: 'Hace 27 min',
+                severity: 'low'
+            }
+        ];
+
+        // ==========================================
+        // 3. DIRECTORIO COMPLETO DE TRANSPORTE NL
+        // ==========================================
+        const transportRoutes = [
+            // METRORREY
+            {
+                id: 'metro-l1',
+                code: 'Línea 1',
+                name: 'Talleres — Exposición',
+                system: 'Metrorrey',
+                badgeColor: 'bg-amber-500 text-white',
+                schedule: '05:00 a.m. a 12:30 a.m. (Todos los días)',
+                frequency: '3 a 5 minutos en hora pico',
+                payment: 'App Urbani (QR / NFC) • Tarjeta Me Muevo / MIA',
+                coverage: 'Monterrey • Guadalupe',
+                summary: 'Corredor poniente-oriente que conecta San Bernabé con el centro de Monterrey y Guadalupe.',
+                stops: [
+                    'Talleres (Terminal)', 'San Bernabé', 'Unidad Modelo', 'Aztlán', 'Penitenciaría',
+                    'Alfonso Reyes', 'Mitras', 'Simón Bolívar', 'Hospital', 'Edison',
+                    'Central', 'Cuauhtémoc (Transbordo L2)', 'Del Golfo', 'Félix U. Gómez (Transbordo L3)',
+                    'Parque Fundidora', 'Y Griega', 'Eloy Cavazos', 'Lerdo de Tejada', 'Exposición (Terminal)'
+                ]
+            },
+            {
+                id: 'metro-l2',
+                code: 'Línea 2',
+                name: 'Sendero — General Zaragoza',
+                system: 'Metrorrey',
+                badgeColor: 'bg-emerald-600 text-white',
+                schedule: '05:00 a.m. a 12:30 a.m. (Todos los días)',
+                frequency: '4 a 6 minutos en hora pico',
+                payment: 'App Urbani (QR / NFC) • Tarjeta Me Muevo / MIA',
+                coverage: 'Escobedo • San Nicolás • Monterrey',
+                summary: 'Corredor norte-centro que conecta Escobedo, Ciudad Universitaria UANL y Macroplaza.',
+                stops: [
+                    'Sendero (Terminal)', 'Santiago Tapia', 'San Nicolás', 'Anáhuac', 'Universidad (UANL)',
+                    'Niños Héroes', 'Regina', 'General Anaya', 'Cuauhtémoc (Transbordo L1)',
+                    'Alameda', 'Fundadores', 'Padre Mier', 'General Zaragoza (Transbordo L3)'
+                ]
+            },
+            {
+                id: 'metro-l3',
+                code: 'Línea 3',
+                name: 'Hospital Metropolitano — General Zaragoza',
+                system: 'Metrorrey',
+                badgeColor: 'bg-rose-600 text-white',
+                schedule: '05:00 a.m. a 12:30 a.m. (Todos los días)',
+                frequency: '5 a 7 minutos',
+                payment: 'App Urbani (QR / NFC) • Tarjeta Me Muevo / MIA',
+                coverage: 'San Nicolás • Monterrey',
+                summary: 'Conecta el Hospital Metropolitano y Av. Félix U. Gómez con el Barrio Antiguo y Macroplaza.',
+                stops: [
+                    'Hospital Metropolitano (Terminal)', 'Los Ángeles', 'Ruiz Cortines', 'Moderna',
+                    'Metalúrgicos', 'Félix U. Gómez (Transbordo L1)', 'Colonia Obrera',
+                    'Santa Lucía', 'General Zaragoza (Transbordo L2)'
+                ]
+            },
+
+            // RUTAS EXPRESS / MUEVO LEÓN
+            {
+                id: 'muevo-valle-soleado',
+                code: 'Express',
+                name: 'Ruta Express Valle Soleado — Centro MTY',
+                system: 'Muevo León',
+                badgeColor: 'bg-muevoGreen-600 text-white',
+                schedule: '04:30 a.m. a 11:30 p.m.',
+                frequency: '8 a 12 minutos',
+                payment: 'App Urbani (QR / NFC) • Tarjeta Me Muevo (100% Pago Electrónico)',
+                coverage: 'Guadalupe • Monterrey',
+                summary: 'Unidades climatizadas de bajas emisiones que recorren Av. Ruiz Cortines y Av. Constitución.',
+                stops: [
+                    'Valle Soleado (Guadalupe)', 'Av. Israel Cavazos', 'Av. Ruiz Cortines',
+                    'Estación Y Griega', 'Av. Constitución', 'Obispado / Centro Monterrey'
+                ]
+            },
+            {
+                id: 'muevo-garcia',
+                code: 'Express',
+                name: 'Ruta Express García — Monterrey (Av. Leones / Lincoln)',
+                system: 'Muevo León',
+                badgeColor: 'bg-muevoGreen-600 text-white',
+                schedule: '04:30 a.m. a 11:00 p.m.',
+                frequency: '10 a 15 minutos',
+                payment: 'App Urbani (QR / NFC) • Tarjeta Me Muevo',
+                coverage: 'García • Monterrey',
+                summary: 'Conecta sectores de García y Poniente con el área médica y centro de Monterrey.',
+                stops: [
+                    'Centro de García / Las Lomas', 'Av. Abraham Lincoln', 'Estación Talleres',
+                    'Av. Gonzalitos', 'Hospital Universitario', 'Alameda / Centro MTY'
+                ]
+            },
+            {
+                id: 'muevo-juarez',
+                code: 'Express',
+                name: 'Ruta Express Juárez — Constitución — Centro',
+                system: 'Muevo León',
+                badgeColor: 'bg-muevoGreen-600 text-white',
+                schedule: '04:30 a.m. a 11:30 p.m.',
+                frequency: '8 a 12 minutos',
+                payment: 'App Urbani (QR / NFC) • Tarjeta Me Muevo',
+                coverage: 'Juárez • Guadalupe • Monterrey',
+                summary: 'Traslado rápido desde Juárez por Autopista / Av. Eloy Cavazos y Constitución.',
+                stops: [
+                    'Centro de Juárez / Monte Kristal', 'Av. Eloy Cavazos', 'Estación Exposición',
+                    'Av. Constitución', 'Pabellón M / Alameda Monterrey'
+                ]
+            },
+            {
+                id: 'muevo-apodaca',
+                code: 'Express',
+                name: 'Ruta Express Apodaca — Miguel Alemán — Centro',
+                system: 'Muevo León',
+                badgeColor: 'bg-muevoGreen-600 text-white',
+                schedule: '04:45 a.m. a 11:30 p.m.',
+                frequency: '10 a 14 minutos',
+                payment: 'App Urbani (QR / NFC) • Tarjeta Me Muevo',
+                coverage: 'Apodaca • Guadalupe • Monterrey',
+                summary: 'Conecta parques industriales y cabecera municipal de Apodaca con el centro regio.',
+                stops: [
+                    'Cabecera Municipal Apodaca', 'Av. Concordia', 'Av. Miguel Alemán',
+                    'Linda Vista', 'Av. Colón / Estación Y Griega', 'Centro Monterrey'
+                ]
+            },
+
+            // TRANSMETRO
+            {
+                id: 'tm-expo-juarez',
+                code: 'Transmetro',
+                name: 'Exposición — Juárez (Av. Eloy Cavazos)',
+                system: 'Transmetro',
+                badgeColor: 'bg-sky-600 text-white',
+                schedule: '05:00 a.m. a 12:00 a.m.',
+                frequency: '6 a 10 minutos',
+                payment: 'App Urbani • Tarjeta Me Muevo (Transbordo integrado con Metro)',
+                coverage: 'Guadalupe • Juárez',
+                summary: 'Ruta alimentadora directa hacia la terminal Exposición de la Línea 1 del Metro.',
+                stops: [
+                    'Estación Metro Exposición', 'Av. Benito Juárez', 'Av. Eloy Cavazos',
+                    'Col. Dos Ríos', 'San Roque', 'Centro de Juárez'
+                ]
+            },
+            {
+                id: 'tm-talleres-cabezada',
+                code: 'Transmetro',
+                name: 'Talleres — Cabezada — La Alianza',
+                system: 'Transmetro',
+                badgeColor: 'bg-sky-600 text-white',
+                schedule: '05:00 a.m. a 12:00 a.m.',
+                frequency: '5 a 8 minutos',
+                payment: 'App Urbani • Tarjeta Me Muevo (Transbordo integrado con Metro)',
+                coverage: 'Monterrey Norponiente',
+                summary: 'Conecta colonias del sector San Bernabé y Cabezada con Estación Talleres.',
+                stops: [
+                    'Estación Metro Talleres', 'Av. Julio A. Roca', 'Av. Luis Donaldo Colosio',
+                    'Av. Cabezada', 'Barrio La Alianza'
+                ]
+            },
+            {
+                id: 'tm-sendero-apodaca',
+                code: 'Transmetro',
+                name: 'Sendero — Apodaca (Av. Concordia)',
+                system: 'Transmetro',
+                badgeColor: 'bg-sky-600 text-white',
+                schedule: '05:00 a.m. a 12:00 a.m.',
+                frequency: '7 a 10 minutos',
+                payment: 'App Urbani • Tarjeta Me Muevo (Transbordo integrado con Metro)',
+                coverage: 'Escobedo • San Nicolás • Apodaca',
+                summary: 'Alimenta la Línea 2 del Metro desde el corredor Concordia y Metroplex.',
+                stops: [
+                    'Estación Metro Sendero', 'Av. Sendero Divisorio', 'Av. Concordia',
+                    'Metroplex', 'Centro de Apodaca'
+                ]
+            },
+            {
+                id: 'tm-hosp-diego',
+                code: 'Transmetro',
+                name: 'Hospital Metropolitano — Diego Díaz de Berlanga',
+                system: 'Transmetro',
+                badgeColor: 'bg-sky-600 text-white',
+                schedule: '05:00 a.m. a 12:00 a.m.',
+                frequency: '7 a 11 minutos',
+                payment: 'App Urbani • Tarjeta Me Muevo (Transbordo integrado con Metro)',
+                coverage: 'San Nicolás • Apodaca',
+                summary: 'Alimentadora de la Línea 3 del Metro hacia zonas residenciales de San Nicolás.',
+                stops: [
+                    'Estación Hospital Metropolitano', 'Av. López Mateos', 'Av. Diego Díaz de Berlanga',
+                    'Santo Domingo', 'Las Puentes / Citadina'
+                ]
+            },
+
+            // REGIO RUTA (7 RUTAS GRATUITAS MTY)
+            {
+                id: 'regio-a',
+                code: 'Ruta A',
+                name: 'Macroplaza — Mederos — La Rioja',
+                system: 'Regio Ruta',
+                badgeColor: 'bg-regioOrange-600 text-white',
+                schedule: '05:00 a.m. a 11:00 p.m. (Lunes a Domingo)',
+                frequency: '15 a 20 minutos',
+                payment: 'GRATUITO con Credencial Regio Ruta / App Municipal',
+                coverage: 'Monterrey Centro y Sur',
+                summary: 'Conecta el primer cuadro de Monterrey con Campus Mederos UANL y zona La Rioja.',
+                stops: [
+                    'Macroplaza / Zaragoza', 'Av. Eugenio Garza Sada', 'Tecnológico de Monterrey',
+                    'Campus Mederos UANL', 'La Estanzuela', 'La Rioja (Retorno)'
+                ]
+            },
+            {
+                id: 'regio-b',
+                code: 'Ruta B',
+                name: 'La Alianza — Valle Verde — Talleres',
+                system: 'Regio Ruta',
+                badgeColor: 'bg-regioOrange-600 text-white',
+                schedule: '05:00 a.m. a 11:00 p.m. (Lunes a Domingo)',
+                frequency: '15 a 20 minutos',
+                payment: 'GRATUITO con Credencial Regio Ruta / App Municipal',
+                coverage: 'Monterrey Norponiente',
+                summary: 'Circuito gratuito de acercamiento entre La Alianza, Valle Verde y Metro Talleres.',
+                stops: [
+                    'Sector La Alianza', 'Av. Antiguos Ejidatarios', 'Col. Valle Verde',
+                    'Av. Lincoln', 'Estación Metro Talleres'
+                ]
+            },
+            {
+                id: 'regio-c',
+                code: 'Ruta C',
+                name: 'Fomerrey 35 — San Bernabé',
+                system: 'Regio Ruta',
+                badgeColor: 'bg-regioOrange-600 text-white',
+                schedule: '05:00 a.m. a 11:00 p.m. (Lunes a Domingo)',
+                frequency: '15 a 20 minutos',
+                payment: 'GRATUITO con Credencial Regio Ruta / App Municipal',
+                coverage: 'Monterrey Norte',
+                summary: 'Brinda movilidad gratuita a vecinos de Fomerrey 35 y sector San Bernabé.',
+                stops: [
+                    'Fomerrey 35', 'Av. Aztlán', 'Estación San Bernabé',
+                    'Av. Julio A. Roca', 'Unidad Modelo'
+                ]
+            },
+            {
+                id: 'regio-d',
+                code: 'Ruta D',
+                name: 'Obispado — Macroplaza — Fundidora',
+                system: 'Regio Ruta',
+                badgeColor: 'bg-regioOrange-600 text-white',
+                schedule: '05:00 a.m. a 11:00 p.m. (Lunes a Domingo)',
+                frequency: '15 a 20 minutos',
+                payment: 'GRATUITO con Credencial Regio Ruta / App Municipal',
+                coverage: 'Monterrey Centro - Poniente - Oriente',
+                summary: 'Corredor cultural, médico y administrativo que cruza el centro de Monterrey.',
+                stops: [
+                    'Zona Obispado / Mirador', 'Av. Hidalgo / Padre Mier', 'Macroplaza',
+                    'Barrio Antiguo', 'Parque Fundidora / Cintermex'
+                ]
+            },
+            {
+                id: 'regio-e',
+                code: 'Ruta E',
+                name: 'Macroplaza — Félix U. Gómez — Moderna',
+                system: 'Regio Ruta',
+                badgeColor: 'bg-regioOrange-600 text-white',
+                schedule: '05:00 a.m. a 11:00 p.m. (Lunes a Domingo)',
+                frequency: '15 a 20 minutos',
+                payment: 'GRATUITO con Credencial Regio Ruta / App Municipal',
+                coverage: 'Monterrey Centro - Norte',
+                summary: 'Enlace gratuito entre Macroplaza, estaciones de Línea 3 y colonia Moderna.',
+                stops: [
+                    'Macroplaza', 'Av. Félix U. Gómez', 'Estación Santa Lucía',
+                    'Colonia Obrera', 'Colonia Moderna / Ruiz Cortines'
+                ]
+            },
+            {
+                id: 'regio-f',
+                code: 'Ruta F',
+                name: 'Cedros — Hospital Universitario — Obispado',
+                system: 'Regio Ruta',
+                badgeColor: 'bg-regioOrange-600 text-white',
+                schedule: '05:00 a.m. a 11:00 p.m. (Lunes a Domingo)',
+                frequency: '15 a 20 minutos',
+                payment: 'GRATUITO con Credencial Regio Ruta / App Municipal',
+                coverage: 'Monterrey Poniente',
+                summary: 'Conecta colonias de Cumbres / Cedros con el área hospitalaria de Gonzalitos y Obispado.',
+                stops: [
+                    'Colonia Cedros / Cumbres', 'Av. Paseo de los Leones', 'Av. Gonzalitos',
+                    'Hospital Universitario UANL', 'Zona Obispado'
+                ]
+            },
+            {
+                id: 'regio-g',
+                code: 'Ruta G',
+                name: 'Macroplaza — Sierra Ventana — San Ángel',
+                system: 'Regio Ruta',
+                badgeColor: 'bg-regioOrange-600 text-white',
+                schedule: '05:00 a.m. a 11:00 p.m. (Lunes a Domingo)',
+                frequency: '15 a 20 minutos',
+                payment: 'GRATUITO con Credencial Regio Ruta / App Municipal',
+                coverage: 'Monterrey Sur',
+                summary: 'Acceso gratuito desde colonias del cerro de la Campana, Sierra Ventana y San Ángel hacia el centro.',
+                stops: [
+                    'Macroplaza', 'Av. Garza Sada / Revolución', 'Col. Sierra Ventana',
+                    'Col. San Ángel Sur', 'Altamira / Campana'
+                ]
+            }
+        ];
+
+        // ==========================================
+        // ESTADO DE LA APLICACIÓN
+        // ==========================================
+        let selectedMuni = 'Todos';
+        let selectedLevel = 'Todos';
+        let selectedSystem = 'Todos';
+        let searchQuery = '';
+        let activeMapCorridorId = 'leones';
+
+        // ==========================================
+        // RELOJ Y FECHA EN VIVO
+        // ==========================================
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const dateStr = now.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            
+            document.getElementById('liveClock').textContent = timeStr;
+            document.getElementById('liveDate').textContent = dateStr;
+        }
+
+        // ==========================================
+        // RENDERIZAR MAPA DETALLE Y VIALIDADES
+        // ==========================================
+        function getStatusConfig(status) {
+            if (status === 'Fluido') {
+                return {
+                    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    dot: 'bg-emerald-500',
+                    stroke: '#10b981',
+                    bar: 'bg-emerald-500 w-1/4'
+                };
+            }
+            if (status === 'Moderado') {
+                return {
+                    badge: 'bg-amber-50 text-amber-700 border-amber-200',
+                    dot: 'bg-amber-500',
+                    stroke: '#f59e0b',
+                    bar: 'bg-amber-500 w-2/3'
+                };
+            }
+            return {
+                badge: 'bg-rose-50 text-rose-700 border-rose-200',
+                dot: 'bg-rose-500',
+                stroke: '#ef4444',
+                bar: 'bg-rose-500 w-full'
+            };
+        }
+
+        function selectMapCorridor(id) {
+            activeMapCorridorId = id;
+            const item = arteriesData.find(a => a.id === id) || arteriesData[0];
+            const cfg = getStatusConfig(item.status);
+            const panel = document.getElementById('mapDetailPanel');
+
+            panel.innerHTML = `
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${item.municipality}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${cfg.badge} flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full ${cfg.dot}"></span> ${item.status}
+                        </span>
+                    </div>
+                    <h3 class="text-lg font-extrabold text-nlNavy-900 leading-snug">${item.name}</h3>
+                    <p class="text-xs text-slate-500"><i class="fa-solid fa-arrows-left-right mr-1 text-slate-400"></i> ${item.direction}</p>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-[11px] text-slate-500 block">Velocidad Prom.</span>
+                            <span class="text-lg font-extrabold text-nlNavy-900">${item.speed} <small class="text-xs font-semibold text-slate-500">km/h</small></span>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="text-[11px] text-slate-500 block">Demora Estimada</span>
+                            <span class="text-lg font-extrabold text-regioOrange-600">${item.extraTime}</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                        <span class="text-[11px] font-bold text-slate-700 block mb-1">
+                            <i class="fa-solid fa-circle-info text-regioOrange-600 mr-1"></i> Último reporte en arteria:
+                        </span>
+                        <p class="text-xs text-slate-600 leading-relaxed">${item.recentReport}</p>
+                    </div>
+                </div>
+
+                <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Actualizado: ${item.updatedAt}</span>
+                    <button onclick="openReportModalWithArtery('${item.name}', '${item.municipality}')" class="text-regioOrange-600 font-bold hover:underline cursor-pointer">
+                        Reportar aquí →
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderArteries() {
+            const grid = document.getElementById('arteriesGrid');
+            const filtered = arteriesData.filter(item => {
+                const matchMuni = selectedMuni === 'Todos' || item.municipality === selectedMuni || item.secondaryMuni === selectedMuni;
+                const matchLevel = selectedLevel === 'Todos' || item.status === selectedLevel;
+                return matchMuni && matchLevel;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center">
+                        <p class="text-sm font-bold text-nlNavy-900">Sin vialidades con los filtros seleccionados</p>
+                        <p class="text-xs text-slate-500 mt-1">Prueba seleccionando "Todos" en municipio o nivel de congestión.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => {
+                const cfg = getStatusConfig(item.status);
+                return `
+                    <article onclick="selectMapCorridor('${item.id}')" class="bg-white rounded-2xl border border-slate-200 hover:border-nlNavy-800 p-5 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-2.5">
+                                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">
+                                    ${item.municipality}${item.secondaryMuni !== item.municipality ? ' / ' + item.secondaryMuni : ''}
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${cfg.badge} flex items-center gap-1.5 shrink-0">
+                                    <span class="w-2 h-2 rounded-full ${cfg.dot}"></span> ${item.status}
+                                </span>
+                            </div>
+
+                            <h3 class="text-base font-extrabold text-nlNavy-900 leading-snug">${item.name}</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">${item.direction}</p>
+
+                            <!-- Barra visual de carga -->
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden my-3.5">
+                                <div class="h-full rounded-full ${cfg.bar} transition-all duration-500"></div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 mb-3">
+                                <div class="bg-slate-50 px-3 py-2 rounded-xl">
+                                    <span class="text-[10px] uppercase font-bold text-slate-400 block">Velocidad</span>
+                                    <span class="text-sm font-extrabold text-nlNavy-900">${item.speed} km/h</span>
+                                </div>
+                                <div class="bg-slate-50 px-3 py-2 rounded-xl">
+                                    <span class="text-[10px] uppercase font-bold text-slate-400 block">Tiempo Extra</span>
+                                    <span class="text-sm font-extrabold text-regioOrange-600">${item.extraTime}</span>
+                                </div>
+                            </div>
+
+                            <p class="text-xs text-slate-600 bg-slate-50/80 p-2.5 rounded-xl border border-slate-100 leading-relaxed">
+                                <i class="fa-solid fa-bullhorn text-regioOrange-500 mr-1"></i> ${item.recentReport}
+                            </p>
+                        </div>
+
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                            <span><i class="fa-regular fa-clock mr-1"></i>${item.updatedAt}</span>
+                            <span class="text-nlNavy-800 font-semibold">Ver en esquema ↑</span>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // RENDERIZAR FEED DE REPORTES EN VIVO
+        // ==========================================
+        function renderLiveReports() {
+            const feed = document.getElementById('liveReportsFeed');
+            feed.innerHTML = liveReports.map(rep => {
+                let badgeStyle = 'bg-amber-50 text-amber-700 border-amber-200';
+                let icon = 'fa-triangle-exclamation text-amber-500';
+                if (rep.type.includes('Accidente')) {
+                    badgeStyle = 'bg-rose-50 text-rose-700 border-rose-200';
+                    icon = 'fa-car-burst text-rose-500';
+                } else if (rep.type.includes('Obras')) {
+                    badgeStyle = 'bg-orange-50 text-orange-700 border-orange-200';
+                    icon = 'fa-person-digging text-orange-500';
+                }
+
+                return `
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeStyle} flex items-center gap-1">
+                                <i class="fa-solid ${icon}"></i> ${rep.type}
+                            </span>
+                            <span class="text-[11px] text-slate-400 font-medium">${rep.time}</span>
+                        </div>
+                        <p class="text-xs font-bold text-nlNavy-900">${rep.location}</p>
+                        <p class="text-xs text-slate-600 leading-relaxed">${rep.description}</p>
+                        <div class="pt-1 flex items-center justify-between text-[10px] text-slate-400">
+                            <span><i class="fa-solid fa-location-dot text-regioOrange-500 mr-1"></i>${rep.municipality}</span>
+                            <span class="text-emerald-600 font-semibold"><i class="fa-solid fa-check-double mr-0.5"></i> Verificado</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // RENDERIZAR DIRECTORIO DE TRANSPORTE
+        // ==========================================
+        function renderTransportRoutes() {
+            const grid = document.getElementById('routesGrid');
+            const emptyState = document.getElementById('emptyRoutesState');
+            const query = searchQuery.toLowerCase().trim();
+
+            const filtered = transportRoutes.filter(route => {
+                const matchSystem = selectedSystem === 'Todos' || route.system === selectedSystem;
+                if (!matchSystem) return false;
+                if (!query) return true;
+
+                const searchableText = [
+                    route.code,
+                    route.name,
+                    route.system,
+                    route.coverage,
+                    route.summary,
+                    ...route.stops
+                ].join(' ').toLowerCase();
+
+                return searchableText.includes(query);
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(route => {
+                const isFree = route.system === 'Regio Ruta';
+                return `
+                    <div onclick="openRouteModal('${route.id}')" class="bg-white rounded-2xl border border-slate-200 hover:border-nlNavy-800 p-5 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between group">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${route.badgeColor}">
+                                    ${route.code}
+                                </span>
+                                <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                                    ${route.system}
+                                </span>
+                            </div>
+
+                            <h3 class="text-base font-extrabold text-nlNavy-900 group-hover:text-regioOrange-600 transition leading-snug">
+                                ${route.name}
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-1">
+                                <i class="fa-solid fa-map-pin text-regioOrange-500 mr-1"></i> ${route.coverage}
+                            </p>
+
+                            <p class="text-xs text-slate-600 mt-3 line-clamp-2 leading-relaxed">
+                                ${route.summary}
+                            </p>
+
+                            <!-- Estaciones / Paradas destacadas -->
+                            <div class="mt-3 pt-3 border-t border-slate-100">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Paradas Clave:</span>
+                                <div class="flex flex-wrap gap-1">
+                                    ${route.stops.slice(0, 3).map(stop => `
+                                        <span class="text-[11px] bg-slate-50 border border-slate-200 text-slate-700 px-2 py-0.5 rounded-md">${stop}</span>
+                                    `).join('')}
+                                    ${route.stops.length > 3 ? `<span class="text-[11px] text-nlNavy-800 font-bold px-1.5 py-0.5">+${route.stops.length - 3} más</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                            <span class="text-[11px] font-semibold ${isFree ? 'text-regioOrange-600' : 'text-emerald-600'}">
+                                ${isFree ? '100% Gratuito' : 'Pago Electrónico'}
+                            </span>
+                            <span class="text-xs font-bold text-nlNavy-900 group-hover:translate-x-0.5 transition">
+                                Ver recorrido <i class="fa-solid fa-chevron-right text-[10px] ml-0.5"></i>
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // MODALES INTERACTIVOS
+        // ==========================================
+        function openReportModal() {
+            const modal = document.getElementById('reportModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openReportModalWithArtery(arteryName, muni) {
+            document.getElementById('repMuni').value = muni;
+            document.getElementById('repLocation').value = arteryName + ' — ';
+            openReportModal();
+            document.getElementById('repLocation').focus();
+        }
+
+        function closeReportModal() {
+            const modal = document.getElementById('reportModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function submitIncidentReport(e) {
+            e.preventDefault();
+            const muni = document.getElementById('repMuni').value;
+            const type = document.getElementById('repType').value;
+            const location = document.getElementById('repLocation').value.trim();
+            const description = document.getElementById('repDesc').value.trim();
+
+            if (!location || !description) return;
+
+            const newReport = {
+                id: Date.now(),
+                municipality: muni,
+                type: type,
+                location: location,
+                description: description,
+                time: 'Justo ahora',
+                severity: type.includes('Accidente') ? 'high' : 'medium'
+            };
+
+            liveReports.unshift(newReport);
+            renderLiveReports();
+
+            // Actualizar también la tarjeta de vialidad si coincide el nombre
+            const matchedArtery = arteriesData.find(a => 
+                location.toLowerCase().includes(a.name.toLowerCase().split(' ')[1]?.toLowerCase() || '')
+            );
+            if (matchedArtery) {
+                matchedArtery.recentReport = `${type}: ${description} (${location})`;
+                matchedArtery.updatedAt = 'Justo ahora';
+                if (type.includes('Accidente')) matchedArtery.status = 'Pesado/Accidente';
+                renderArteries();
+                selectMapCorridor(matchedArtery.id);
+            }
+
+            document.getElementById('reportForm').reset();
+            closeReportModal();
+            showToast('Reporte vial publicado', 'Gracias por contribuir a la movilidad de Nuevo León.');
+        }
+
+        function openRouteModal(routeId) {
+            const route = transportRoutes.find(r => r.id === routeId);
+            if (!route) return;
+
+            const header = document.getElementById('routeModalHeader');
+            const body = document.getElementById('routeModalBody');
+
+            header.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 rounded-xl text-xs font-extrabold ${route.badgeColor}">${route.code}</span>
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider text-slate-300 block">${route.system}</span>
+                        <h3 class="text-base sm:text-lg font-extrabold text-white leading-tight">${route.name}</h3>
+                    </div>
+                </div>
+                <button onclick="closeRouteModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            `;
+
+            body.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase block"><i class="fa-regular fa-clock text-regioOrange-500 mr-1"></i> Horario de Operación</span>
+                        <p class="text-xs sm:text-sm font-bold text-nlNavy-900 mt-1">${route.schedule}</p>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase block"><i class="fa-solid fa-stopwatch text-sky-600 mr-1"></i> Frecuencia Estimada</span>
+                        <p class="text-xs sm:text-sm font-bold text-nlNavy-900 mt-1">${route.frequency}</p>
+                    </div>
+                </div>
+
+                <div class="bg-emerald-50/70 border border-emerald-200 p-4 rounded-xl">
+                    <span class="text-[11px] font-bold text-emerald-800 uppercase block mb-1">
+                        <i class="fa-solid fa-wallet mr-1"></i> Método de Pago Aceptado
+                    </span>
+                    <p class="text-xs sm:text-sm font-bold text-emerald-950">${route.payment}</p>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
+                        Recorrido y Paradas / Estaciones Principales (${route.stops.length})
+                    </h4>
+                    <div class="relative pl-6 space-y-3 before:content-[''] before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+                        ${route.stops.map((stop, idx) => {
+                            const isTerminal = idx === 0 || idx === route.stops.length - 1;
+                            return `
+                                <div class="relative flex items-center gap-3">
+                                    <span class="absolute -left-6 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${isTerminal ? 'bg-regioOrange-600 text-white ring-4 ring-orange-100' : 'bg-white border-2 border-nlNavy-800 text-nlNavy-900'}">
+                                        ${idx + 1}
+                                    </span>
+                                    <div class="bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200/70 w-full flex items-center justify-between">
+                                        <span class="text-xs sm:text-sm font-semibold text-nlNavy-900">${stop}</span>
+                                        ${isTerminal ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-orange-100 text-regioOrange-700">Terminal</span>' : ''}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+
+            const modal = document.getElementById('routeDetailModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeRouteModal() {
+            const modal = document.getElementById('routeDetailModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==========================================
+        // GENERADOR Y VISOR DE CÓDIGO QR (PNG / OFFLINE / URL)
+        // ==========================================
+        let currentSectionQrMode = 'url';
+        let currentModalQrMode = 'url';
+        let sectionQrPayload = '';
+        let modalQrPayload = '';
+
+        function getDefaultShareUrl() {
+            const href = window.location.href;
+            if (href && href.startsWith('http')) {
+                return href;
+            }
+            return 'https://movilidad-nl.gob.mx/guia-tiempo-real';
+        }
+
+        function getOfflineSummaryPayload() {
+            return [
+                'MOVILIDAD NL - GUIA RAPIDA AMM',
+                'Metro L1: Talleres - Exposicion (05:00-00:30)',
+                'Metro L2: Sendero - Zaragoza (05:00-00:30)',
+                'Metro L3: Hosp. Metropolitano - Zaragoza',
+                'Pago: App Urbani (QR/NFC) o Tarjeta Me Muevo',
+                'Regio Ruta MTY: Rutas A-G 100% Gratuitas',
+                'Emergencias Viales NL: 911'
+            ].join('\n');
+        }
+
+        function getRouteQrPayload(routeId) {
+            const route = transportRoutes.find(r => r.id === routeId) || transportRoutes[0];
+            return [
+                `MOVILIDAD NL | ${route.system.toUpperCase()}`,
+                `${route.code}: ${route.name}`,
+                `Cobertura: ${route.coverage}`,
+                `Horario: ${route.schedule}`,
+                `Frecuencia: ${route.frequency}`,
+                `Pago: ${route.payment}`,
+                `Paradas: ${route.stops.slice(0, 5).join(' -> ')}`
+            ].join('\n');
+        }
+
+        function renderQrIntoContainer(containerId, text, size = 210) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(container, {
+                    text: text,
+                    width: size,
+                    height: size,
+                    colorDark: '#091B33',
+                    colorLight: '#FFFFFF',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } else {
+                container.innerHTML = '<p class="text-xs text-rose-600 font-semibold p-2">No se pudo cargar el generador QR.</p>';
+            }
+        }
+
+        // --- Lógica de la Sección Dedicada de QR ---
+        function setSectionQrMode(mode) {
+            currentSectionQrMode = mode;
+            document.querySelectorAll('.sec-qr-mode-btn').forEach(btn => {
+                const isSelected = btn.dataset.qrmode === mode;
+                if (isSelected) {
+                    btn.classList.remove('border-slate-200', 'bg-slate-50', 'text-slate-800');
+                    btn.classList.add('border-nlNavy-900', 'bg-nlNavy-900', 'text-white');
+                } else {
+                    btn.classList.remove('border-nlNavy-900', 'bg-nlNavy-900', 'text-white');
+                    btn.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-800');
+                }
+            });
+
+            const urlCtrl = document.getElementById('sectionQrUrlControl');
+            const routeCtrl = document.getElementById('sectionQrRouteControl');
+            urlCtrl.classList.toggle('hidden', mode !== 'url');
+            routeCtrl.classList.toggle('hidden', mode !== 'route');
+
+            updateSectionQr();
+        }
+
+        function resetSectionUrl() {
+            document.getElementById('sectionQrCustomUrl').value = getDefaultShareUrl();
+            updateSectionQr();
+        }
+
+        function updateSectionQr() {
+            const subtitle = document.getElementById('sectionQrBadgeSubtitle');
+            if (currentSectionQrMode === 'url') {
+                const inputVal = document.getElementById('sectionQrCustomUrl').value.trim();
+                sectionQrPayload = inputVal || getDefaultShareUrl();
+                subtitle.textContent = 'Enlace Web Interactivo';
+            } else if (currentSectionQrMode === 'offline') {
+                sectionQrPayload = getOfflineSummaryPayload();
+                subtitle.textContent = 'Ficha Rápida Sin Conexión';
+            } else if (currentSectionQrMode === 'route') {
+                const routeId = document.getElementById('sectionQrRouteSelect').value;
+                const route = transportRoutes.find(r => r.id === routeId) || transportRoutes[0];
+                sectionQrPayload = getRouteQrPayload(route.id);
+                subtitle.textContent = `${route.system} • ${route.code}`;
+            }
+
+            document.getElementById('sectionQrPreviewText').textContent = sectionQrPayload;
+            renderQrIntoContainer('sectionQrCanvasContainer', sectionQrPayload, 210);
+        }
+
+        // --- Lógica del Modal "Compartir vía QR" ---
+        function openQrModal(initialMode = 'url') {
+            const modal = document.getElementById('qrShareModal');
+            const urlInput = document.getElementById('modalQrUrlInput');
+            if (!urlInput.value) {
+                urlInput.value = document.getElementById('sectionQrCustomUrl')?.value || getDefaultShareUrl();
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setModalQrMode(initialMode === 'offline' ? 'offline' : 'url');
+        }
+
+        function closeQrModal() {
+            const modal = document.getElementById('qrShareModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function setModalQrMode(mode) {
+            currentModalQrMode = mode;
+            const tabUrl = document.getElementById('modalQrTabUrl');
+            const tabOffline = document.getElementById('modalQrTabOffline');
+            const urlWrap = document.getElementById('modalQrUrlInputWrap');
+
+            if (mode === 'url') {
+                tabUrl.classList.add('bg-white', 'text-nlNavy-900', 'shadow-sm');
+                tabUrl.classList.remove('text-slate-600');
+                tabOffline.classList.remove('bg-white', 'text-nlNavy-900', 'shadow-sm');
+                tabOffline.classList.add('text-slate-600');
+                urlWrap.classList.remove('hidden');
+            } else {
+                tabOffline.classList.add('bg-white', 'text-nlNavy-900', 'shadow-sm');
+                tabOffline.classList.remove('text-slate-600');
+                tabUrl.classList.remove('bg-white', 'text-nlNavy-900', 'shadow-sm');
+                tabUrl.classList.add('text-slate-600');
+                urlWrap.classList.add('hidden');
+            }
+            renderModalQr();
+        }
+
+        function renderModalQr() {
+            const caption = document.getElementById('modalQrCaption');
+            const subcaption = document.getElementById('modalQrSubcaption');
+
+            if (currentModalQrMode === 'url') {
+                const val = document.getElementById('modalQrUrlInput').value.trim();
+                modalQrPayload = val || getDefaultShareUrl();
+                caption.textContent = 'Escanea para abrir Movilidad NL';
+                subcaption.textContent = 'Monitor de tráfico vial y directorio de rutas en tiempo real';
+            } else {
+                modalQrPayload = getOfflineSummaryPayload();
+                caption.textContent = 'Ficha Rápida Offline de Transporte NL';
+                subcaption.textContent = 'Horarios de Metrorrey, tarifas y medios de pago sin usar datos';
+            }
+
+            renderQrIntoContainer('modalQrCanvasContainer', modalQrPayload, 210);
+        }
+
+        // --- Descarga del QR como PNG de alta calidad con etiqueta institucional ---
+        function downloadQrPng(source) {
+            const containerId = source === 'modal' ? 'modalQrCanvasContainer' : 'sectionQrCanvasContainer';
+            const container = document.getElementById(containerId);
+            const qrCanvas = container ? container.querySelector('canvas') : null;
+            const qrImg = container ? container.querySelector('img') : null;
+
+            if (!qrCanvas && !qrImg) {
+                showToast('Error al exportar', 'No se encontró el gráfico QR generado.');
+                return;
+            }
+
+            // Crear canvas compuesto con margen blanco y encabezado institucional
+            const exportCanvas = document.createElement('canvas');
+            const width = 440;
+            const height = 520;
+            exportCanvas.width = width;
+            exportCanvas.height = height;
+            const ctx = exportCanvas.getContext('2d');
+
+            // Fondo blanco
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, width, height);
+
+            // Banda superior institucional
+            ctx.fillStyle = '#091B33';
+            ctx.fillRect(0, 0, width, 68);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 20px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('MOVILIDAD NL • GUÍA RÁPIDA', width / 2, 34);
+            ctx.fillStyle = '#FB923C';
+            ctx.font = '600 12px Inter, sans-serif';
+            ctx.fillText('Tráfico y Transporte Público • Área Metropolitana de Monterrey', width / 2, 54);
+
+            // Dibujar QR centrado
+            const qrDrawSize = 320;
+            const qrX = (width - qrDrawSize) / 2;
+            const qrY = 92;
+            if (qrCanvas) {
+                ctx.drawImage(qrCanvas, qrX, qrY, qrDrawSize, qrDrawSize);
+            } else if (qrImg) {
+                ctx.drawImage(qrImg, qrX, qrY, qrDrawSize, qrDrawSize);
+            }
+
+            // Pie informativo
+            ctx.fillStyle = '#0F294A';
+            ctx.font = 'bold 14px Inter, sans-serif';
+            ctx.fillText('Escanea con la cámara de tu celular', width / 2, 446);
+            ctx.fillStyle = '#64748B';
+            ctx.font = '12px Inter, sans-serif';
+            const modeLabel = (source === 'modal' ? currentModalQrMode : currentSectionQrMode) === 'offline'
+                ? 'Ficha informativa offline (Metrorrey, Urbani y Regio Ruta)'
+                : 'Acceso directo a rutas, estaciones y alertas viales';
+            ctx.fillText(modeLabel, width / 2, 470);
+
+            const link = document.createElement('a');
+            link.download = `QR-Movilidad-NL-${Date.now()}.png`;
+            link.href = exportCanvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast('Código QR descargado', 'La imagen PNG se guardó en tu dispositivo.');
+        }
+
+        function copyQrPayload(source) {
+            const textToCopy = source === 'modal' ? modalQrPayload : sectionQrPayload;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = textToCopy;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('Contenido copiado', 'El enlace o texto del QR se copió al portapapeles.');
+        }
+
+        // ==========================================
+        // SIMULACIÓN DE ACTUALIZACIÓN EN TIEMPO REAL
+        // ==========================================
+        function simulateTrafficUpdate() {
+            const icon = document.getElementById('refreshIcon');
+            icon.classList.add('fa-spin');
+
+            setTimeout(() => {
+                arteriesData.forEach(item => {
+                    const delta = Math.floor(Math.random() * 5) - 2; // -2 a +2 km/h
+                    item.speed = Math.max(14, Math.min(72, item.speed + delta));
+                    item.updatedAt = 'Actualizado ahora';
+                });
+                renderArteries();
+                selectMapCorridor(activeMapCorridorId);
+                icon.classList.remove('fa-spin');
+                showToast('Lecturas actualizadas', 'Se sincronizaron las velocidades del Área Metropolitana.');
+            }, 450);
+        }
+
+        function showToast(title, message) {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMessage').textContent = message;
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3500);
+        }
+
+        function clearRouteSearch() {
+            const input = document.getElementById('routeSearchInput');
+            input.value = '';
+            searchQuery = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            renderTransportRoutes();
+        }
+
+        // ==========================================
+        // EVENT LISTENERS E INICIALIZACIÓN
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            selectMapCorridor('leones');
+            renderArteries();
+            renderLiveReports();
+            renderTransportRoutes();
+
+            // Filtros de Municipio
+            document.querySelectorAll('.muni-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.muni-btn').forEach(b => {
+                        b.classList.remove('bg-nlNavy-900', 'text-white');
+                        b.classList.add('bg-slate-100', 'text-slate-700');
+                    });
+                    btn.classList.remove('bg-slate-100', 'text-slate-700');
+                    btn.classList.add('bg-nlNavy-900', 'text-white');
+                    selectedMuni = btn.dataset.muni;
+                    renderArteries();
+                });
+            });
+
+            // Filtros de Nivel de Congestión
+            document.querySelectorAll('.level-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.level-btn').forEach(b => {
+                        b.classList.remove('ring-2', 'ring-offset-1', 'ring-nlNavy-900');
+                    });
+                    btn.classList.add('ring-2', 'ring-offset-1', 'ring-nlNavy-900');
+                    selectedLevel = btn.dataset.level;
+                    renderArteries();
+                });
+            });
+
+            // Pestañas de Transporte Público
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tab-btn').forEach(b => {
+                        b.classList.remove('bg-nlNavy-900', 'text-white', 'shadow-sm');
+                        b.classList.add('bg-slate-100', 'text-slate-700');
+                    });
+                    btn.classList.remove('bg-slate-100', 'text-slate-700');
+                    btn.classList.add('bg-nlNavy-900', 'text-white', 'shadow-sm');
+                    selectedSystem = btn.dataset.system;
+                    renderTransportRoutes();
+                });
+            });
+
+            // Buscador en tiempo real
+            const searchInput = document.getElementById('routeSearchInput');
+            const clearBtn = document.getElementById('clearSearchBtn');
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                if (searchQuery.trim().length > 0) {
+                    clearBtn.classList.remove('hidden');
+                } else {
+                    clearBtn.classList.add('hidden');
+                }
+                renderTransportRoutes();
+            });
+
+            // Cerrar modales al hacer clic fuera del cuadro
+            window.addEventListener('click', (e) => {
+                const reportModal = document.getElementById('reportModal');
+                const routeModal = document.getElementById('routeDetailModal');
+                const qrModal = document.getElementById('qrShareModal');
+                if (e.target === reportModal) closeReportModal();
+                if (e.target === routeModal) closeRouteModal();
+                if (e.target === qrModal) closeQrModal();
+            });
+
+            // Inicializar selector de rutas para el generador QR y renderizar QR inicial
+            const routeSelect = document.getElementById('sectionQrRouteSelect');
+            if (routeSelect) {
+                routeSelect.innerHTML = transportRoutes.map(r => 
+                    `<option value="${r.id}">[${r.system}] ${r.code} — ${r.name}</option>`
+                ).join('');
+            }
+            const defaultUrl = getDefaultShareUrl();
+            document.getElementById('sectionQrCustomUrl').value = defaultUrl;
+            document.getElementById('modalQrUrlInput').value = defaultUrl;
+            setSectionQrMode('url');
+        });
+    </script>
+</body>
+</html>
